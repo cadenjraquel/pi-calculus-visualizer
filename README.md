@@ -6,7 +6,7 @@ The line notation is inspired by [John Tromp’s lambda diagrams][tromp].
 
 **[Try the live visualizer](https://pi.cjr.plus)** · [MIT license](LICENSE)
 
-![Pi Calculus Visualizer showing an animated process and its linked expression](docs/screenshot.png)
+![Looping animation of channel passing and reduction, with a linked expression](docs/demo.gif)
 
 ## Run locally
 
@@ -43,7 +43,7 @@ deno task verify   # Type-check, lint, formatting, tests, and standalone build
 ```
 
 CI runs `deno task verify` on pushes and pull requests and uploads the standalone HTML as a build
-artifact. Screenshots are illustrative; tests are the source of truth for behavior.
+artifact. The demo animation is illustrative; tests are the source of truth for behavior.
 
 ## Linked expression
 
