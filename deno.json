@@ -1,0 +1,24 @@
+{
+  "imports": {
+    "@std/assert": "jsr:@std/assert@^1.0.14",
+    "@std/path": "jsr:@std/path@^1.1.2",
+    "webm-muxer": "npm:webm-muxer@5.1.4"
+  },
+  "tasks": {
+    "build": "deno run --allow-read --allow-write --allow-run --allow-env tools/build.ts",
+    "serve": "deno run --allow-read --allow-env=PORT --allow-net tools/serve.ts",
+    "dev": "deno run --watch=src,web,tools --allow-read --allow-write --allow-run --allow-env --allow-net tools/dev.ts",
+    "check": "deno check src/main.ts src/core/*.ts src/diagram/*.ts tools/*.ts",
+    "test": "deno test --allow-read --allow-env src/",
+    "verify": "deno task check && deno lint && deno fmt --check && deno task test && deno task build",
+    "frames": "deno run --allow-read --allow-write tools/frames.ts"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "lib": ["deno.ns", "dom", "dom.iterable", "esnext"]
+  },
+  "fmt": { "lineWidth": 100, "exclude": ["dist/"] },
+  "lint": { "rules": { "tags": ["recommended"] }, "exclude": ["dist/"] },
+  "exclude": ["dist/"]
+}

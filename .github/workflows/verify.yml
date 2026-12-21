@@ -1,0 +1,24 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.7
+      - run: deno task verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi-calculus-visualizer
+          path: dist/index.html
+          if-no-files-found: error

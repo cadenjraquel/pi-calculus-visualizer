@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pi Calculus Visualizer — animated processes and linked expressions</title>
+    <meta
+      name="description"
+      content="Explore the pi-calculus with animated process diagrams, linked expressions, reversible steps, and SVG, GIF, and WebM exports."
+    >
+    <!--/*NOTICES*/-->
+    <style>
+    /*CSS*/
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div class="brand"><span class="pi">π</span></div>
+        <select id="examples" aria-label="Example program"></select>
+        <div class="spacer"></div>
+        <div class="actions">
+          <button id="btn-edit" title="Edit the program (E)">Edit</button>
+          <button id="btn-names" title="Show the name of every line (N)">Names</button>
+          <button id="btn-theme" title="Light / dark (T)">Dark</button>
+          <button id="btn-export"
+            title="Save this frame as SVG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4.2-4.2M12 14 7.8 9.8M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>SVG</button>
+          <button id="btn-animation"
+            title="Export the animation as GIF or video">Export Animation</button>
+          <button id="btn-help" title="How to read this (?)">?</button>
+        </div>
+      </header>
+
+      <main>
+        <section id="stage">
+          <canvas
+            id="cv"
+            role="img"
+            aria-label="Animated line diagram of the running program"
+          ></canvas>
+          <p id="blurb"></p>
+          <p id="caption" aria-live="polite"></p>
+        </section>
+        <aside id="editor">
+          <label for="src">Program</label>
+          <textarea id="src" spellcheck="false" autocomplete="off"></textarea>
+          <div class="row">
+            <button id="btn-apply" class="primary">Draw</button><span class="hint">Ctrl+Enter</span>
+          </div>
+          <p id="err"></p>
+          <details>
+            <summary>Syntax</summary>
+            <pre>0               nothing
+x(y).P          input, binds y
+x&lt;y&gt;.P         output
+tau.P           internal action
+!x(y).P         replicated (a server)
+P + Q           choice (actions only)
+P | Q           parallel
+(nu x) P        restriction
+nu x. P         ... of everything right</pre>
+          </details>
+        </aside>
+      </main>
+
+      <section id="expression-panel" aria-label="Typeset running program">
+        <div class="expression-heading">
+          <b>Expression</b><span>Hover or focus a name to follow it · orange fires, blue
+            carries</span>
+        </div>
+        <div id="expression-scroll">
+          <svg
+            id="expression"
+            xmlns="http://www.w3.org/2000/svg"
+            height="92"
+            role="group"
+            aria-label="Current expression"
+          ></svg>
+        </div>
+      </section>
+
+      <footer>
+        <div id="chips" aria-live="polite"></div>
+        <div id="transport">
+          <button id="btn-start" title="Back to the start (Home)"></button>
+          <button id="btn-back" title="Step back (←)"></button>
+          <button id="btn-play" class="play" title="Play (space)"></button>
+          <button id="btn-fwd" title="Step forward (→)"></button>
+          <button id="btn-end" title="Run to the end (End)"></button>
+          <div class="scrubber">
+            <div id="ticks"></div>
+            <input id="scrub" type="range" min="0" max="0" value="0" step="1" aria-label="Timeline">
+          </div>
+          <span id="count">step 0</span>
+          <label class="speed-control"
+          >Speed <input
+              id="speed"
+              aria-label="Playback speed"
+              type="number"
+              min="0.01"
+              max="100"
+              step="any"
+              value="1"
+              required
+            >×</label>
+          <select id="policy" aria-label="When several interactions are ready">
+            <option value="first">take the first</option>
+            <option value="random">pick at random</option>
+            <option value="ask">ask me</option>
+          </select>
+          <div id="par" class="seg" role="group" aria-label="How ready interactions fire">
+            <button id="par-one" class="on" aria-pressed="true"
+              title="Fire one interaction per step (P)">One at a time</button>
+            <button id="par-all" aria-pressed="false"
+              title="Fire every independent interaction in one step (P)">All at once</button>
+          </div>
+        </div>
+        <div id="term" class="mono" hidden></div>
+      </footer>
+
+      <div id="gif" class="modal" role="dialog" aria-labelledby="gif-title">
+        <div class="card">
+          <button id="gif-close" class="x" aria-label="Close export dialog">×</button>
+          <h2 id="gif-title">Export Animation</h2>
+          <p class="lede">
+            Pick a format and a range. It comes out in your current theme, with your current
+            names.
+          </p>
+          <div class="form">
+            <label>Format <select id="export-format">
+                <option value="gif">GIF</option>
+                <option value="video">Video · WebM · 30 fps</option>
+              </select></label>
+            <label>Range <select id="gif-range">
+                <option value="auto" selected>Loop or normal form</option>
+                <option value="run">Step limit · from start</option>
+                <option value="step">Current step only</option>
+              </select></label>
+            <label>Steps <input
+                id="gif-steps"
+                type="number"
+                min="1"
+                max="1000"
+                step="1"
+                value="12"
+                disabled
+                required
+              ></label>
+            <label>Size <select id="gif-size">
+                <option value="560">Small · 560 px</option>
+                <option value="720" selected>Medium · 720 px</option>
+                <option value="960">Large · 960 px</option>
+              </select></label>
+            <label>Speed <input
+                id="export-speed"
+                type="number"
+                min="0.01"
+                max="100"
+                step="any"
+                value="1"
+                required
+              >×</label>
+            <label class="check"><input type="checkbox" id="gif-captions" checked> Captions</label>
+          </div>
+          <details>
+            <summary>Export details</summary>
+            <p>GIFs loop; a long run gets fewer frames so the file stays manageable. Video is
+              WebM at 30 fps, with no frame cap.</p>
+            <p>Speed starts where playback is, but you can change it here without touching the
+              player — the pauses that hold each settled state for a beat stay in. A step limit
+              runs the first N steps from the start, up to 1,000, and stops early if the program
+              finishes first. “Loop or normal form” keeps running under your current choice
+              policy until the evaluator finds a state it has seen before — the export then
+              covers its first occurrence through the repeat — or until nothing more can reduce,
+              when it exports the whole run. If neither happens within 1,000 steps, you get an
+              error instead of an export. Large exports take a while.</p>
+          </details>
+          <div class="row">
+            <button id="gif-go" class="primary">Render GIF</button>
+            <button id="gif-cancel" hidden>Cancel</button>
+            <span id="gif-status" class="hint"></span>
+          </div>
+          <div id="gif-bar"><i></i></div>
+          <div id="gif-result" hidden>
+            <img id="gif-img" alt="Preview of the exported animation">
+            <video id="video-preview" controls playsinline preload="metadata" hidden></video>
+            <a id="gif-save" class="dl" download="pi-calculus.gif">Save GIF</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="help" class="modal" role="dialog" aria-labelledby="help-title">
+        <div class="card">
+          <button id="help-close" class="x" aria-label="Close help dialog">×</button>
+          <h2 id="help-title">Legend</h2>
+          <p class="lede">
+            Every name is a line, and its uses hang as drops. Parallel processes stand side by
+            side. The expression below the diagram follows the same clock and colors.
+          </p>
+          <h3>Examples</h3>
+          <div id="help-specimens"></div>
+          <h3>Color Key</h3>
+          <ul class="legend">
+            <li><i class="sw hot"></i>Orange — the interaction firing</li>
+            <li><i class="sw carry"></i>Blue — the name being passed, and its drops</li>
+            <li><i class="sw focus"></i>Purple — the name you're following, and its uses</li>
+            <li><i class="sw ready"></i>Amber ring — ready to fire; click a pair to choose</li>
+            <li>Dotted grey — a free name, bound nowhere</li>
+          </ul>
+          <details>
+            <summary>Controls and Exploration</summary>
+            <p>Hover or focus a symbol in the expression to follow that name or action; hover an
+              interaction chip to light up both prefixes it joins. Long expressions scroll
+              horizontally.</p>
+            <p class="keys"><kbd>space</kbd> Play · <kbd>←</kbd><kbd>→</kbd> Step ·
+              <kbd>1</kbd>–<kbd>9</kbd> Fire the nth ready interaction · <kbd>N</kbd> Names ·
+              <kbd>T</kbd> Theme · <kbd>E</kbd> Edit · <kbd>P</kbd> All at once · Scroll to zoom, drag to pan,
+              double-click to re-fit</p>
+            <p>All at once (<kbd>P</kbd>) fires every independent ready interaction in one step.
+              Clicking a pair fires it together with the rest that fit; Shift+click, or
+              Shift+<kbd>1</kbd>–<kbd>9</kbd>, fires it alone.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+    <script type="module">
+    /*JS*/
+    </script>
+  </body>
+</html>
